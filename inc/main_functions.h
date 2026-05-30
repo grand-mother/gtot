@@ -23,7 +23,7 @@ void print_help()
 	cout << "\t-h, --help\t\t\t\tdisplay this help" << endl;
 	cout << "\t-g1, --gp13v1\t\t\t\tthe input file is a GP13 v1 file UD and/or MD" << endl;
 	cout << "\t-gc, --gp13v1cd\t\t\t\tthe input file is a GP13 v1 file CD" << endl;
-	cout << "\t-gc2, --gp80v2cd\t\t\tthe input file is a GP65 v2 file CD" << endl;
+	cout << "\t-gc2, --gp80v2cd\t\t\tthe input file is a GP80 v2 file CD" << endl;
 	cout << "\t-e, --event_number_assignment\t\tdon't read event numbers from raw files, assign them consecutively" << endl;
 	cout << "\t-rn, --run_number_assignment\t\tdon't read raw numbers from raw files, but from the file name" << endl;
 	cout << "\t-f2, --firmware_v2\t\t\tthe input file is a firmware v2 file" << endl;
@@ -417,7 +417,7 @@ void group_files_and_directories(vector<string> filenames, vector<vector<string>
 }
 
 // Reorders GPX CD files in memory, so that one event is continuation of DUs from this event, and reassigns file descriptor fp with the in-memory file descriptor pointing to the reordered buffer
-char *read_order_file_in_memory(FILE **fp)
+char *read_order_file_in_memory(FILE **fp, bool gp80v2cd = false)
 {
 	map<unsigned int, vector<unsigned short*>> fmap;
 
@@ -462,10 +462,13 @@ char *read_order_file_in_memory(FILE **fp)
 				*((unsigned int*)(out_buf + last_pos+4))=val.size();
 			}
 
-			// Change atmospheric humidity to du_id
-			// ToDo: this is replacing a valid value is just a temporary solution!
-			auto du_id = *((unsigned int*)(out_buf + last_pos + 8));
-			*(unsigned int*)(out_buf + last_pos+(fv1::EVT_ATM_HUM+12)*2)=du_id;
+			if (!gp80v2cd)
+			{
+				// Change atmospheric humidity to du_id
+				// ToDo: this is replacing a valid value is just a temporary solution!
+				auto du_id = *((unsigned int*)(out_buf + last_pos + 8));
+				*(unsigned int*)(out_buf + last_pos+(fv1::EVT_ATM_HUM+12)*2)=du_id;
+			}
 
 			last_pos+=size;
 			du_num++;

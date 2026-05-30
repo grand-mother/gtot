@@ -320,7 +320,7 @@ int main(int argc, char **argv)
 				// For GP13 move in the file
 				if (gp13v1 || gp80v2) fseek(fp, 256, 0);
 
-				if(gp13v1cd || gp80v2cd) out_buf.reset(read_order_file_in_memory(&fp));
+				if(gp13v1cd || gp80v2cd) out_buf.reset(read_order_file_in_memory(&fp, gp80v2cd));
 
 				// Loop-read the events
 				while (grand_read_event_ptr(fp, &event, file_format.c_str()) > 0)

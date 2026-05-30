@@ -414,7 +414,7 @@ int TADC::SetValuesFromPointers(unsigned short *pevent, string file_format)
 			cout << "event_id: " << evdu[file_shift + EVT_ID] << endl;
 		}
 		if(gp13v1 || gp80v2) vout<<"EVT_LENGTH "<<evdu[file_shift + EVT_LENGTH]<<endl;
-
+	
 		event_id.push_back(evdu[file_shift + EVT_ID]);
 		if(!(gp13v1 || gp80v2)) du_id.push_back(evdu[file_shift + EVT_HARDWARE]);
 		du_seconds.push_back(*(uint32_t *)&evdu[file_shift + EVT_SECOND]);
@@ -444,7 +444,7 @@ int TADC::SetValuesFromPointers(unsigned short *pevent, string file_format)
 		if(gp80v2cd)
 		{
 			du_id.push_back(evdu[4]);
-			std::cout << "DU id: " << du_id.back() << std::endl;
+			cout << "DU id: " << du_id.back() << endl;
 		}
 //		acceleration_x.push_back(evdu[file_shift + EVT_ACCEL_X]);
 //		acceleration_y.push_back(evdu[file_shift + EVT_ACCEL_Y]);
