@@ -24,6 +24,8 @@ string output_filename="";
 string output_directory=".";
 bool gp13v1 = false;
 bool gp13v1cd = false;
+bool gp80v2 = false;
+bool gp80v2cd = false;
 bool is_fv2 = false;
 string file_format = "";
 bool infile_forced = false;
@@ -36,7 +38,7 @@ std::ostream *pvout;
 
 int main(int argc, char **argv)
 {
-	analyse_command_line_params(argc, argv, all_filenames, output_filename, file_format, infile_forced, gp13v1, cons_ev_num, overbose, is_fv2, old_style_output, file_run_num, gp13v1cd, output_directory, overwrite_files);
+	analyse_command_line_params(argc, argv, all_filenames, output_filename, file_format, infile_forced, gp13v1, cons_ev_num, overbose, is_fv2, old_style_output, file_run_num, gp13v1cd, output_directory, overwrite_files, gp80v2, gp80v2cd);
 
 	// Create verbose output stream if requested
 	std::ofstream dev_null("/dev/null");
@@ -303,7 +305,7 @@ int main(int argc, char **argv)
 				// For every file in the old style output, and only for the first file in the new style output
 				if (old_style_output || (j == 0 && !run_file_exists))
 				{
-					run->SetValuesFromPointers(filehdr, file_format, !(gp13v1 || cons_ev_num) || old_style_output, fn_tokens[0]);
+					run->SetValuesFromPointers(filehdr, file_format, !(gp13v1 || gp80v2 || cons_ev_num) || old_style_output, fn_tokens[0]);
 					if (!cons_ev_num)
 					{
 						first_event = run->first_event;
@@ -316,9 +318,9 @@ int main(int argc, char **argv)
 				}
 
 				// For GP13 move in the file
-				if (gp13v1) fseek(fp, 256, 0);
+				if (gp13v1 || gp80v2) fseek(fp, 256, 0);
 
-				if(gp13v1cd) out_buf.reset(read_order_file_in_memory(&fp));
+				if(gp13v1cd || gp80v2cd) out_buf.reset(read_order_file_in_memory(&fp));
 
 				// Loop-read the events
 				while (grand_read_event_ptr(fp, &event, file_format.c_str()) > 0)
@@ -337,7 +339,7 @@ int main(int argc, char **argv)
 					}
 
 					// For GP13v1 overwrite some values
-					if (gp13v1 || cons_ev_num || file_run_num)
+					if (gp13v1 || gp80v2 || cons_ev_num || file_run_num)
 					{
 						// The run number is not specified in GPv13 event, only in header of the file
 						if (file_run_num)
@@ -345,7 +347,7 @@ int main(int argc, char **argv)
 							auto run_num = fn_tokens.at(3).substr(3, 10);
 							run->run_number = stoul(run_num);
 							ADC->run_number = run->run_number;
-						} else if (gp13v1) ADC->run_number = run->run_number;
+						} else if (gp13v1 || gp80v2) ADC->run_number = run->run_number;
 						// The event number - in raw data it is separate for each DU and thus not unique, while it needs to be unique in the TTree
 						ADC->event_number = event_counter;
 					}
@@ -364,7 +366,7 @@ int main(int argc, char **argv)
 					if (ADC->event_number < first_first_event && !cons_ev_num)
 					{
 						first_first_event = ADC->event_number;
-						if (gp13v1)
+						if (gp13v1 || gp80v2)
 							first_first_event_time = *min_element(ADC->du_seconds.begin(), ADC->du_seconds.end());
 						else first_first_event_time = ADC->time_seconds;
 					}
@@ -374,7 +376,7 @@ int main(int argc, char **argv)
 					if (ADC->event_number > last_event && !cons_ev_num)
 					{
 						last_event = ADC->event_number;
-						if (gp13v1) last_event_time = *min_element(ADC->du_seconds.begin(), ADC->du_seconds.end());
+						if (gp13v1 || gp80v2) last_event_time = *min_element(ADC->du_seconds.begin(), ADC->du_seconds.end());
 						else last_event_time = ADC->time_seconds;
 					}
 
@@ -406,7 +408,7 @@ int main(int argc, char **argv)
 								is_file_opened(trunrawvoltage_file);
 
 								// Set the time of the first event
-								if (gp13v1)
+								if (gp13v1 || gp80v2)
 									first_first_event_time = *min_element(ADC->du_seconds.begin(),
 																		  ADC->du_seconds.end());
 								else first_first_event_time = ADC->time_seconds;
@@ -546,7 +548,7 @@ int main(int argc, char **argv)
 					if (cons_ev_num)
 					{
 						last_event = event_counter - 1;
-						if (gp13v1) last_event_time = *min_element(ADC->du_seconds.begin(), ADC->du_seconds.end());
+						if (gp13v1 || gp80v2) last_event_time = *min_element(ADC->du_seconds.begin(), ADC->du_seconds.end());
 						else last_event_time = ADC->time_seconds;
 					}
 					run->UpdateAndWrite(first_first_event, first_first_event_time, last_event, last_event_time,
@@ -595,7 +597,7 @@ int main(int argc, char **argv)
 			if (cons_ev_num && ADC && ADC->du_seconds.size()>0)
 			{
 				last_event = event_counter - 1;
-				if (gp13v1) last_event_time = *min_element(ADC->du_seconds.begin(), ADC->du_seconds.end());
+				if (gp13v1 || gp80v2) last_event_time = *min_element(ADC->du_seconds.begin(), ADC->du_seconds.end());
 				else last_event_time = ADC->time_seconds;
 			}
 			run->UpdateAndWrite(first_first_event, first_first_event_time, last_event, last_event_time, old_trun);

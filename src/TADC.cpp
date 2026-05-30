@@ -9,6 +9,9 @@
 #include "TDatime.h"
 #include "TNamed.h"
 #include "TParameter.h"
+#include <vector>
+
+#include "../inc/scope.h"
 
 TADC::TADC(bool is_fv2)
 {
@@ -22,6 +25,15 @@ TTree *TADC::CreateTree()
 
 	// Initialise metadata
 	InitialiseMetadata();
+
+	// *********************** BOHAO HEADER INFO ************************ //
+	std::cout << "crete tree *************************************" << std::endl;
+	std::cout << "time_stamps: " << time_stamps << std::endl;
+	// tadc->Branch("febId", &feb_id, "feb_id/i");
+	tadc->Branch("time_stamps", &time_stamps, "time_stamps/L");
+	// tadc->Branch("amplitude_X", &amplitudeX, "amplitudeX/i");
+	// tadc->Branch("amplitude_Y", &amplitudeY, "amplitudeY/i");
+	// *********************** BOHAO ************************
 
 	// Create Branches for all stored data
 	// Int branches
@@ -60,6 +72,8 @@ TTree *TADC::CreateTree()
 		tadc->Branch("adc_temp", &adc_temp);
 	}
 
+	tadc->Branch("correlation_x", &correlation_x);
+	tadc->Branch("correlation_y", &correlation_y);
 	tadc->Branch("atm_temperature", &atm_temperature);
 	tadc->Branch("atm_pressure", &atm_pressure);
 	tadc->Branch("atm_humidity", &atm_humidity);
@@ -223,6 +237,7 @@ TTree *TADC::CreateTree()
 
 int TADC::SetValuesFromPointers(unsigned short *pevent, string file_format)
 {
+	cerr << "************ SET V F P *************************" << endl;
 	// Use the binary blob addressing from firmware version 1
 	using namespace fv1;
 
@@ -236,22 +251,30 @@ int TADC::SetValuesFromPointers(unsigned short *pevent, string file_format)
 	// A bool means a lot of bools for more formats, but hopefully it won't come to that
 	bool gp13v1 = false;
 	bool gp13v1cd = false;
+	bool gp80v2 = false;
+	bool gp80v2cd = false;
 	if(strstr(file_format.c_str(),"gp13v1"))
 	{
 		gp13v1 = true;
 		file_shift = 8;
 		if(strstr(file_format.c_str(),"gp13v1cd")) gp13v1cd = true;
 	}
+	else if(strstr(file_format.c_str(),"gp80v2"))
+	{
+		gp80v2 = true;
+		file_shift = 8;
+		if(strstr(file_format.c_str(),"gp80v2cd")) gp80v2cd = true;
+	}
 
 	// Clear the vectors
-	if(!gp13v1cd)
+	if(!gp13v1cd && !gp80v2cd)
 		ClearVectors();
 
 	unsigned int *evptr = (unsigned int *)pevent;
 
 	int idu = EVENT_DU; //parameter indicating start of LS
 	int ev_end = ((int)(pevent[EVENT_HDR_LENGTH+1]<<16)+(int)(pevent[EVENT_HDR_LENGTH]))/SHORTSIZE;
-	if(gp13v1)
+	if(gp13v1 || gp80v2)
 	{
 		idu = 0;
 	}
@@ -284,6 +307,62 @@ int TADC::SetValuesFromPointers(unsigned short *pevent, string file_format)
 			ClearVectors();
 		event_number = tmp_event_number;
 	}
+	else if(gp80v2)
+	{
+		run_number=event_size;
+		vout << "\nevent_size is " << event_size << endl;
+		auto msg_type = *evptr++;
+		vout << "msg_type is " << msg_type << endl;
+
+		// Temporarily for GPX CD msg_type holds du_count
+		if(gp80v2cd) du_count = msg_type;
+		else du_count = 1;
+		if(!gp80v2cd)
+		{
+			du_id.push_back(*evptr++);
+			vout << "duID is " << du_id.back() << endl;
+		}
+		//memcpy(HitId, (char*)evptr++, 4);
+		//printf("hit id is %lld\n",*evptr++);
+		auto tmp_event_number = *evptr++;
+		// duid = tmp_event_number;
+		// std::cout << "duID " << tmp_event_number << endl;
+		if(gp80v2cd && tmp_event_number!=event_number)
+			ClearVectors();
+		// ---------------------- BOHAO ------------------------ // 
+		// add the triggered DUs' number into the data
+		event_number = *evptr++;
+		std::cout << "event Id: " << event_number << std::endl;
+
+		// ****** Bohao ****** //
+		du_count = *evptr++;
+		std::cout << "Triggered DUs number: " <<  du_count << std::endl;
+		
+		
+		// add the timeinfo here 
+		
+		time_stamps = *(uint64_t*)evptr++;
+
+		std::cout << "time_stamps: " << time_stamps << std::endl;
+		*evptr++;
+	
+		std::cout << "event_size: "  << event_size << std::endl;
+		// // add the amplitudes here
+		// uint32_t amplitudes = *evptr++;
+		// amplitudeX = amplitudes & 0XFFFF;
+		// amplitudeY = (amplitudes >> 16) & 0xFFFF;
+
+		if(event_size < 500) {
+			std::cout << "event_size: " << event_size << endl;
+			std::cout << "event_number: " << event_number << std::endl;
+			std::cout << "du count: " << du_count <<  std::endl;
+			std::cout << "time_stamps: " << time_stamps << std::endl;
+			// printf("AmplitudeX: %d\n", amplitudeX);
+			// printf("AmplitudeY: %d\n", amplitudeY);
+			return 0;
+		}
+		// ---------------------- BOHAO ------------------------ //
+	}
 	else
 	{
 		run_number = *evptr++;
@@ -301,7 +380,7 @@ int TADC::SetValuesFromPointers(unsigned short *pevent, string file_format)
 	}
 
 	int NewDataAdded = 8;//Byte
-	if (gp13v1) 
+	if (gp13v1 || gp80v2)
 	{
 		ev_end = event_size/sizeof(uint16_t);
 		vout<<"Test "<<event_size/sizeof(uint16_t)<<endl;
@@ -310,6 +389,17 @@ int TADC::SetValuesFromPointers(unsigned short *pevent, string file_format)
 	int du_counter=0;
 
 	if(gp13v1cd) file_shift=12;
+	else if(gp80v2cd)
+	{
+		file_shift=16;
+		NewDataAdded = 16;
+		// Correct for GP65 now, jump the triggered DUs' number bohao
+		// number here stands for the uint16_t values here.
+		// Before 20260119: Contain 3 uint32_t values here: event id, trigger dus' number and hit order
+		// Add 1 more values then: timeinfo(uint64_t) 16 uint16_t values
+
+		std::cout << "file_shift: " << file_shift << std::endl;
+	}
 
 	int iter=0;
 
@@ -318,14 +408,29 @@ int TADC::SetValuesFromPointers(unsigned short *pevent, string file_format)
 	while(idu<ev_end && iter<du_count)
 	{
 //		evdu = (uint16_t *)(&pevent[idu]);
-		if(gp13v1) vout<<"EVT_LENGTH "<<evdu[file_shift + EVT_LENGTH]<<endl;
+		if(gp80v2cd)
+		{
+			evdu = (uint16_t *)(&pevent[idu]);
+			cout << "event_id: " << evdu[file_shift + EVT_ID] << endl;
+		}
+		if(gp13v1 || gp80v2) vout<<"EVT_LENGTH "<<evdu[file_shift + EVT_LENGTH]<<endl;
 
 		event_id.push_back(evdu[file_shift + EVT_ID]);
-		if(!gp13v1) du_id.push_back(evdu[file_shift + EVT_HARDWARE]);
+		if(!(gp13v1 || gp80v2)) du_id.push_back(evdu[file_shift + EVT_HARDWARE]);
 		du_seconds.push_back(*(uint32_t *)&evdu[file_shift + EVT_SECOND]);
 		du_nanoseconds.push_back(*(uint32_t *)&evdu[file_shift + EVT_NANOSEC]);
 		trigger_position.push_back(evdu[file_shift + EVT_TRIGGERPOS]);
 		trigger_flag.push_back(evdu[file_shift + EVT_T3FLAG]);
+		if(gp80v2cd)
+		{
+			correlation_x.push_back(evdu[file_shift + EVT_CORR_X]);
+			correlation_y.push_back(evdu[file_shift + EVT_CORR_Y]);
+			printf("du_seconds: %lld\n", *(uint32_t *)&evdu[file_shift + EVT_SECOND]);
+			printf("du_nanoseconds: %lld\n", *(uint32_t *)&evdu[file_shift + EVT_NANOSEC]);
+			printf("trigger_position: %lld\n", *(uint32_t *)&evdu[file_shift + EVT_TRIGGERPOS]);
+			printf("correlation_x: %lld\n", evdu[file_shift + EVT_CORR_X]);
+			printf("correlation_y: %lld\n", evdu[file_shift + EVT_CORR_Y]);
+		}
 		atm_temperature.push_back(evdu[file_shift + EVT_ATM_TEMP]);
 		atm_pressure.push_back(evdu[file_shift + EVT_ATM_PRES]);
 		if(gp13v1cd)
@@ -335,6 +440,12 @@ int TADC::SetValuesFromPointers(unsigned short *pevent, string file_format)
 		}
 		else
 			atm_humidity.push_back(evdu[file_shift + EVT_ATM_HUM]);
+		
+		if(gp80v2cd)
+		{
+			du_id.push_back(evdu[4]);
+			std::cout << "DU id: " << du_id.back() << std::endl;
+		}
 //		acceleration_x.push_back(evdu[file_shift + EVT_ACCEL_X]);
 //		acceleration_y.push_back(evdu[file_shift + EVT_ACCEL_Y]);
 //		acceleration_z.push_back(evdu[file_shift + EVT_ACCEL_Z]);
@@ -427,13 +538,18 @@ int TADC::SetValuesFromPointers(unsigned short *pevent, string file_format)
 		ioff.push_back(evdu[file_shift + EVT_HDRLEN]);
 
 		int start_addr = ioff.back();
-		if(gp13v1cd) start_addr+=file_shift;
-		else if(gp13v1) start_addr+=NewDataAdded;
+		if(gp13v1cd || gp80v2cd) start_addr+=file_shift;
+		else if(gp13v1 || gp80v2) start_addr+=NewDataAdded;
 
 		// Merge the traces
 //		trace_ch.push_back(vector<vector<short>>());
 		trace_ch.emplace_back();
 		int end_addr = start_addr+evdu[file_shift + EVT_TOT_SAMPLES+1];
+		if (gp80v2cd)
+		{
+			cout << "CHE LENTH: " << evdu[file_shift + EVT_TOT_SAMPLES+1] << endl;
+			cout << "start_addr: " << start_addr << ", end_addr: " << end_addr << endl;
+		}
 //		trace_0.push_back(vector<short>(&evdu[start_addr], &evdu[end_addr]));
 //		trace_ch.back().emplace_back(vector<short>(&evdu[start_addr], &evdu[end_addr]));
 		trace_ch.back().emplace_back(&evdu[start_addr], &evdu[end_addr]);
@@ -458,7 +574,9 @@ int TADC::SetValuesFromPointers(unsigned short *pevent, string file_format)
 		trace_ch.back().emplace_back(&evdu[start_addr], &evdu[end_addr]);
 		transform(trace_ch.back().back().begin(), trace_ch.back().back().end(), trace_ch.back().back().begin(), &TADC::ADC2short);
 
-		if(gp13v1) idu +=(evdu[file_shift + EVT_LENGTH] + NewDataAdded);
+		if(gp80v2cd) cout << "NewDataAdded: " << NewDataAdded << endl;
+
+		if(gp13v1 || gp80v2) idu +=(evdu[file_shift + EVT_LENGTH] + NewDataAdded);
 		else idu +=(evdu[file_shift + EVT_LENGTH]);
 
 		if(gp13v1cd)
@@ -478,6 +596,7 @@ int TADC::SetValuesFromPointers(unsigned short *pevent, string file_format)
 		iter++;
 	}
 
+	cerr << "+++++++++++++ SetValuesFromPointers func end" << std::endl;
 	return 0;
 }
 

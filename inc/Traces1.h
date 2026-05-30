@@ -81,7 +81,7 @@ namespace fv1
 
 		// A bool means a lot of bools for more formats, but hopefully it won't come to that
 		bool gp13v1 = false;
-		if (strstr(file_format, "gp13v1")) gp13v1 = true;
+		if (strstr(file_format, "gp13v1") || strstr(file_format, "gp80v2")) gp13v1 = true;
 
 		unsigned short *event = NULL;
 		int isize, return_code;

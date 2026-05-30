@@ -23,6 +23,7 @@ void print_help()
 	cout << "\t-h, --help\t\t\t\tdisplay this help" << endl;
 	cout << "\t-g1, --gp13v1\t\t\t\tthe input file is a GP13 v1 file UD and/or MD" << endl;
 	cout << "\t-gc, --gp13v1cd\t\t\t\tthe input file is a GP13 v1 file CD" << endl;
+	cout << "\t-gc2, --gp80v2cd\t\t\tthe input file is a GP65 v2 file CD" << endl;
 	cout << "\t-e, --event_number_assignment\t\tdon't read event numbers from raw files, assign them consecutively" << endl;
 	cout << "\t-rn, --run_number_assignment\t\tdon't read raw numbers from raw files, but from the file name" << endl;
 	cout << "\t-f2, --firmware_v2\t\t\tthe input file is a firmware v2 file" << endl;
@@ -36,7 +37,7 @@ void print_help()
 
 // Analyse the command line parameters
 //void analyse_command_line_params(int argc, char **argv, TObjArray &filenames, string &output_filename, string &file_format, bool &infile_forced, bool &gp13v1, bool &cons_ev_num, bool &overbose, bool &is_fv2, bool &old_style_output, bool &file_run_num)
-void analyse_command_line_params(int argc, char **argv, vector<string> &filenames, string &output_filename, string &file_format, bool &infile_forced, bool &gp13v1, bool &cons_ev_num, bool &overbose, bool &is_fv2, bool &old_style_output, bool &file_run_num, bool &gp13v1cd, string &output_directory, bool &overwrite_files)
+void analyse_command_line_params(int argc, char **argv, vector<string> &filenames, string &output_filename, string &file_format, bool &infile_forced, bool &gp13v1, bool &cons_ev_num, bool &overbose, bool &is_fv2, bool &old_style_output, bool &file_run_num, bool &gp13v1cd, string &output_directory, bool &overwrite_files, bool &gp80v2, bool &gp80v2cd)
 {
 	if(argc<2)
 	{
@@ -163,6 +164,13 @@ void analyse_command_line_params(int argc, char **argv, vector<string> &filename
 			gp13v1 = true;
 			gp13v1cd = true;
 			file_format = "gp13v1cd";
+		}
+		else if (arg == "-gc2" || arg == "--gp80v2cd")
+		{
+			std::cout << "Switching to GP65 v2 CD mode" << std::endl;
+			gp80v2 = true;
+			gp80v2cd = true;
+			file_format = "gp80v2cd";
 		}
 		else if (arg == "-e" || arg == "--event_number_assignment")
 		{

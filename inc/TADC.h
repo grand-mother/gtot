@@ -70,6 +70,11 @@ public:
 	unsigned int event_version = 0;
 	//! Number of detector units in the event - basically the antennas count
 	unsigned int du_count;
+
+	// ****** BOHAO ****** //
+	unsigned int feb_id;
+	ULong64_t time_stamps;
+	
 	// Separate for each DU (antenna) in the event
 	// As number of triggered antennas is variable, we need vectors here
 	//! The T3 trigger number
@@ -332,6 +337,9 @@ public:
 	//! GPS disciplining activity
 	vector<unsigned short> gps_disciplining_activity;
 
+	//! NUTRIG T1 correlations
+	vector<unsigned short> correlation_x;
+	vector<unsigned short> correlation_y;
 
 	// Added on 29.02.2024
 
