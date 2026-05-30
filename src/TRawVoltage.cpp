@@ -46,7 +46,7 @@ void TRawVoltage::ComputeFromADC(TADC &adc, bool is_fv2)
 	auto tadc = adc.tadc;
 
 	// Exclude these branches from copying, for the values need to be modified
-	vector<string> excluded_branches = {"gps_long", "gps_lat", "gps_alt", "gps_temp", "trace_0", "trace_1", "trace_2", "trace_3", "trace_ch", "battery_level", "fpga_temp", "adc_temp", "atm_temperature", "atm_pressure", "atm_humidity", "gain_correction_ch", "du_acceleration"};
+	vector<string> excluded_branches = {"gps_long", "gps_lat", "gps_alt", "gps_temp", "trace_0", "trace_1", "trace_2", "trace_3", "trace_ch", "battery_level", "fpga_temp", "adc_temp", "atm_temperature", "atm_pressure", "atm_humidity", "gain_correction_ch", "du_acceleration", "correlation_x", "correlation_y"};
 
 	// *** Transform the tadc events into trawvoltage events ***
 
@@ -110,6 +110,9 @@ void TRawVoltage::ADCs2Real(TADC &adc, bool is_fv2)
 
 	du_acceleration.clear();
 
+	correlation_x.clear();
+	correlation_y.clear();
+
 	// Loop through the DUs
 //	for (size_t i=0; i<adc->du_count; ++i)
 	for (size_t i=0; i<adc.trace_ch.size(); ++i)
@@ -157,6 +160,12 @@ void TRawVoltage::ADCs2Real(TADC &adc, bool is_fv2)
 
 		// ToDo: here should be some proper acceleration conversion when... we get some acceleration information
 		du_acceleration.push_back(vector<float>{(float)adc.du_acceleration[i][0], (float)adc.du_acceleration[i][1], (float)adc.du_acceleration[i][2]});
+
+		// NUTRIG correlations with templates
+		cerr << "=====corrx " << i << " " << adc.correlation_x[i] << " " << static_cast<float>(adc.correlation_x[i]) / 65535.0f << endl;
+		correlation_x.push_back(static_cast<float>(adc.correlation_x[i]) / 65535.0f);
+		correlation_y.push_back(static_cast<float>(adc.correlation_y[i]) / 65535.0f);
+
 	}
 //	// Merge the traces
 //	trace_ch.push_back(trace_0);
@@ -297,6 +306,9 @@ TTree *TRawVoltage::CreateTree()
 	trawvoltage->Branch("pps_id", &pps_id);
 	trawvoltage->Branch("fpga_temp", &fpga_temp);
 	trawvoltage->Branch("adc_temp", &adc_temp);
+
+	trawvoltage->Branch("correlation_x", &correlation_x);
+	trawvoltage->Branch("correlation_y", &correlation_y);
 
 	trawvoltage->Branch("atm_temperature", &atm_temperature);
 	trawvoltage->Branch("atm_pressure", &atm_pressure);

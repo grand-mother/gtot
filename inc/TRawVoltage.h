@@ -196,6 +196,10 @@ public:
 	// Added 29.02.2024
 	vector<vector<float>> gain_correction_ch;
 
+	//! NUTRIG T1 correlations
+	vector<float> correlation_x;
+	vector<float> correlation_y;
+
 	//! The TTree for holding the data
 	TTree *trawvoltage;
 

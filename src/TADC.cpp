@@ -414,7 +414,7 @@ int TADC::SetValuesFromPointers(unsigned short *pevent, string file_format)
 			cout << "event_id: " << evdu[file_shift + EVT_ID] << endl;
 		}
 		if(gp13v1 || gp80v2) vout<<"EVT_LENGTH "<<evdu[file_shift + EVT_LENGTH]<<endl;
-	
+
 		event_id.push_back(evdu[file_shift + EVT_ID]);
 		if(!(gp13v1 || gp80v2)) du_id.push_back(evdu[file_shift + EVT_HARDWARE]);
 		du_seconds.push_back(*(uint32_t *)&evdu[file_shift + EVT_SECOND]);
@@ -982,6 +982,9 @@ void TADC::ClearVectors()
 	tcmax_ch_fv2.clear();
 	ncmin_ch_fv2.clear();
 	notch_filters_no_ch.clear();
+
+	correlation_x.clear();
+	correlation_y.clear();
 }
 
 //! Initialises the TTree metadata fields
