@@ -162,9 +162,13 @@ void TRawVoltage::ADCs2Real(TADC &adc, bool is_fv2)
 		du_acceleration.push_back(vector<float>{(float)adc.du_acceleration[i][0], (float)adc.du_acceleration[i][1], (float)adc.du_acceleration[i][2]});
 
 		// NUTRIG correlations with templates
-		cerr << "=====corrx " << i << " " << adc.correlation_x[i] << " " << static_cast<float>(adc.correlation_x[i]) / 65535.0f << endl;
-		correlation_x.push_back(static_cast<float>(adc.correlation_x[i]) / 65535.0f);
-		correlation_y.push_back(static_cast<float>(adc.correlation_y[i]) / 65535.0f);
+		if (adc.correlation_x.size()>0)
+		{
+			cerr << "=====corrx " << i << " " << adc.correlation_x[i] << " " << static_cast<float>(adc.correlation_x[i]) / 65535.0f << endl;
+			correlation_x.push_back(static_cast<float>(adc.correlation_x[i]) / 65535.0f);
+		}
+		if (adc.correlation_y.size()>0)
+			correlation_y.push_back(static_cast<float>(adc.correlation_y[i]) / 65535.0f);
 
 	}
 //	// Merge the traces
